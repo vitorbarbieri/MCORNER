@@ -1,0 +1,183 @@
+      *****************************************************************
+      *                    IDENTIFICATION DIVISION                    *
+      *****************************************************************
+       IDENTIFICATION DIVISION.
+
+       PROGRAM-ID. RTCENTI.
+       AUTHOR. VITOR BARBIERI.
+
+      *****************************************************************
+      *    PROYECTO ............: HOL                                 *
+      *    PROGRAMA ............: RTCENTI                             *
+      *    VERSION .............: 1.0                                 *
+      *    TITULO ..............: RUTINA DE CENTRADO DE TEXTOS        *
+      *                                                               *
+      *    TIPO ................:                                     *
+      *    - LENGUAJE ..........: COBOL                               *
+      *    - ENTORNO ...........:                                     *
+      *    - BASE DE DATOS .....:                                     *
+      *                                                               *
+      *    DESCRIPCIONES........:                                     *
+      *    - Recibe por LINKAGE un texto de 80 caracteres y una       *
+      *      longitud de resultado deseado (Z)                        *
+      *      Devuelve el texto util de entrada con X espacios         *
+      *      delante e Y espacios detras, de forma a que el texto     *
+      *      util de entrada este centrado en las Z posiciones de     *
+      *      texto resultado.                                         *
+      *                                                               *
+      *    LOG DE MODIFICACIONES:                                     *
+      *    FECHA----- DESCRIPCION------------------------------------ *
+      *    2026-11-14 Creacion del programa RTCENTI                   *
+      *                                                               *
+      *****************************************************************
+
+      *****************************************************************
+      *                      ENVIRONMENT DIVISION                     *
+      *****************************************************************
+       ENVIRONMENT DIVISION.
+
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           DECIMAL-POINT IS COMMA.
+
+      *****************************************************************
+      *                         DATA DIVISION                         *
+      *****************************************************************
+       DATA DIVISION.
+
+       WORKING-STORAGE SECTION.
+
+      *--- ZONA WORKING -----------------------------------------------
+       01  FILLER                          PIC X(19)
+           VALUE '***START-WORKING***'.
+
+       01  WI-INDICADORES.
+           03 WI-FIN-BUCLE                 PIC X(01).
+              88 FIN-BUCLE                           VALUE 'S'.
+           03 WI-ERROR-DATOS               PIC X(01).
+              88 ERROR-DATOS                         VALUE 'S'.
+
+       01  WS-VARIABLES.
+           03 WS-I                         PIC 9(03) VALUE ZEROS.
+           03 WS-INI                       PIC 9(03) VALUE ZEROS.
+           03 WS-FIN                       PIC 9(03) VALUE ZEROS.
+           03 WS-INIR                      PIC 9(03) VALUE ZEROS.
+           03 WS-LONG-UTIL                 PIC 9(03) VALUE ZEROS.
+           03 WS-LONG                      PIC 9(03) VALUE ZEROS.
+           03 WS-CENTRO                    PIC 9(02) VALUE ZEROS.
+           03 WS-BUFFER-RESULTADO          PIC X(80) VALUE SPACES.
+
+       01  FILLER                          PIC X(17)
+           VALUE '***END-WORKING***'.
+      *--- ZONA WORKING FIN -------------------------------------------
+
+       LINKAGE SECTION.
+
+       COPY LKCENTI.
+
+      *****************************************************************
+      *                       PROCEDURE DIVISION                      *
+      *****************************************************************
+       PROCEDURE DIVISION USING LKC-CENTI.
+
+      *----------------------------------------------------------------
+      *    PROCESO PRINCIPAL
+      *----------------------------------------------------------------
+       0000-PRINCIPAL.
+           MOVE LENGTH OF LKC-BUFFER-ENTRADA TO WS-LONG
+
+           IF  WS-LONG > ZEROS
+               PERFORM 1000-PRIMER-UTIL
+               IF  NOT ERROR-DATOS
+                   PERFORM 2000-ULTIMO-UTIL
+                   IF  NOT ERROR-DATOS
+                       PERFORM 3000-CALCULOS
+                   END-IF
+               END-IF
+           ELSE
+               SET ERROR-DATOS             TO TRUE
+               INITIALIZE                  LKC-CENTI
+           END-IF
+
+           GOBACK
+           .
+       0000-PRINCIPAL-EXIT.
+           EXIT.
+
+      *----------------------------------------------------------------
+      *    Explorar primer caracter util de LKC-BUFFER-ENTRADA
+      *----------------------------------------------------------------
+       1000-PRIMER-UTIL.
+           MOVE 1                          TO WS-I
+           MOVE 'N'                        TO WI-FIN-BUCLE
+
+           PERFORM UNTIL WS-I > WS-LONG
+           OR  FIN-BUCLE
+               IF  LKC-BUFFER-ENTRADA(WS-I:1) NOT = SPACES
+               AND LKC-BUFFER-ENTRADA(WS-I:1) NOT = LOW-VALUES
+               AND LKC-BUFFER-ENTRADA(WS-I:1) NOT = HIGH-VALUES
+                   MOVE WS-I               TO WS-INI
+                   SET FIN-BUCLE           TO TRUE
+               END-IF
+               ADD 1                       TO WS-I
+           END-PERFORM
+
+           IF  NOT FIN-BUCLE
+               SET ERROR-DATOS             TO TRUE
+           END-IF
+           .
+       1000-PRIMER-UTIL-EXIT.
+           EXIT.
+
+      *----------------------------------------------------------------
+      *    Explorar ultimo caracter util de LKC-BUFFER-ENTRADA
+      *    calculamos la longitud util real del texto de entrada
+      *----------------------------------------------------------------
+       2000-ULTIMO-UTIL.
+           MOVE 80                         TO WS-I
+           MOVE 'N'                        TO WI-FIN-BUCLE
+
+           PERFORM UNTIL WS-I = ZEROS
+           OR  FIN-BUCLE
+               IF  LKC-BUFFER-ENTRADA(WS-I:1) NOT = SPACES
+               AND LKC-BUFFER-ENTRADA(WS-I:1) NOT = LOW-VALUES
+               AND LKC-BUFFER-ENTRADA(WS-I:1) NOT = HIGH-VALUES
+                   MOVE WS-I               TO WS-FIN
+                   SET FIN-BUCLE           TO TRUE
+               END-IF
+               SUBTRACT 1                  FROM WS-I
+           END-PERFORM
+
+           IF  NOT FIN-BUCLE
+               SET ERROR-DATOS             TO TRUE
+           END-IF
+           .
+       2000-ULTIMO-UTIL-EXIT.
+           EXIT.
+
+      *----------------------------------------------------------------
+      *    Calculamos el resultado devolviendo el texto centrado en
+      *    LKC-BUFFER-ENTRADA y la longitud util del texto en
+      *    LKC-LONGITUD-RESULTADO
+      *----------------------------------------------------------------
+       3000-CALCULOS.
+           IF  WS-INI NOT = WS-FIN
+               COMPUTE WS-LONG-UTIL = WS-FIN - WS-INI + 1
+           ELSE
+               MOVE 1                      TO WS-LONG-UTIL
+           END-IF
+
+           MOVE SPACES                     TO WS-BUFFER-RESULTADO
+
+           COMPUTE WS-CENTRO ROUNDED = LKC-LONGITUD-RESULTADO / 2
+
+           COMPUTE WS-INIR ROUNDED = WS-CENTRO - (WS-LONG-UTIL / 2)
+
+           MOVE LKC-BUFFER-ENTRADA(WS-INI:WS-LONG-UTIL)
+                TO WS-BUFFER-RESULTADO(WS-INIR:WS-LONG-UTIL)
+
+           MOVE WS-BUFFER-RESULTADO        TO LKC-BUFFER-ENTRADA
+           MOVE LENGTH OF LKC-BUFFER-ENTRADA TO LKC-LONGITUD-RESULTADO
+           .
+       3000-CALCULOS-EXIT.
+           EXIT.

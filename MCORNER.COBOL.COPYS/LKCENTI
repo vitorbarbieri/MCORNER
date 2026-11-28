@@ -1,0 +1,3 @@
+       01  LKC-CENTI.
+           03 LKC-BUFFER-ENTRADA           PIC X(80).
+           03 LKC-LONGITUD-RESULTADO       PIC 9(02).

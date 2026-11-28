@@ -28,6 +28,7 @@
       *    FECHA----- DESCRIPCION------------------------------------ *
       *    2026-11-06 Creacion del programa PTST1                     *
       *    2026-11-13 Añadir la llamada al programa PHOLE             *
+      *    2026-11-14 Añadir la llamada al programa LNKTL             *
       *                                                               *
       *****************************************************************
 
@@ -73,8 +74,9 @@
        01  FILLER                          PIC X(19)
            VALUE '***START-WORKING***'.
 
-       01  WS-VARIABLES.
-           03 WS-LENGHT-COMMAREA           PIC Z(08)9.
+       01  WC-VARIABLES.
+           03 WC-LENGHT-COMMAREA           PIC Z(08)9.
+           03 WC-LONGITUD-TITULO           PIC 9(02) VALUE 73.
 
        01  WI-INDICADORES.
            03 WI-ENVIO-MAPA                PIC 9(01).
@@ -90,6 +92,10 @@
        01  FILLER                          PIC X(17)
            VALUE '***END-WORKING***'.
       *--- ZONA WORKING FIN -------------------------------------------
+
+      *--- ZONA CALLS -------------------------------------------------
+       COPY LKCENTI.
+      *--- ZONA CALLS FIN ---------------------------------------------
 
        LINKAGE SECTION.
 
@@ -301,8 +307,8 @@
       *    Devuelve la longitud de la COMMAREA
       *----------------------------------------------------------------
        1600-LONGITUD-COMMAREA.
-           MOVE LENGTH OF CA-COMMAREA-HOL  TO WS-LENGHT-COMMAREA
-           MOVE WS-LENGHT-COMMAREA         TO LONO
+           MOVE LENGTH OF CA-COMMAREA-HOL  TO WC-LENGHT-COMMAREA
+           MOVE WC-LENGHT-COMMAREA         TO LONO
            .
        1600-LONGITUD-COMMAREA-EXIT.
            EXIT.
@@ -314,6 +320,8 @@
            EVALUATE TRUE
       *       Envio deL mapa limpio
               WHEN ENVIO-ERASE
+                   PERFORM 9000-TITULO-MAPA
+
                    EXEC CICS
                         SEND
                         MAP    ('TST1MP')
@@ -337,9 +345,39 @@
            EXIT.
 
       *----------------------------------------------------------------
+      *    Recuperar el titulo del mapa de tabla TABLAS
+      *----------------------------------------------------------------
+       9000-TITULO-MAPA.
+           MOVE DB2-TABLA-TITULOS          TO CA-L-TABLA
+           MOVE WA-TRANS                   TO CA-L-CLAVE1
+           MOVE LOW-VALUES                 TO CA-L-CLAVE2
+           MOVE DB2-IDIOMA                 TO CA-L-CLAVE3
+           MOVE CP-PGM-TABLA-TITULO        TO CA-LINK
+           PERFORM 9000-LINK-PROGRAMA
+
+           EVALUATE TRUE
+              WHEN CA-L-RESULTADO = '00'
+              OR   CA-L-RESULTADO = '01'
+                   MOVE CA-L-VALOR         TO LKC-BUFFER-ENTRADA
+                   MOVE WC-LONGITUD-TITULO TO LKC-LONGITUD-RESULTADO
+                   CALL CP-PGM-CALL-RTCENTI USING LKC-CENTI
+                   MOVE LKC-BUFFER-ENTRADA TO TITLEO
+
+              WHEN CA-L-RESULTADO = '99'
+                   MOVE '9000-TITULO-MAPA' TO WA-PARRAFO
+                   MOVE 'LINTITLE KO'      TO WA-ACCION
+                   MOVE -999999999         TO SQLCODE
+                   MOVE 'SQLMSG?'          TO SQLERRMC
+                   PERFORM 9000-ERROR-DB2
+           END-EVALUATE
+           .
+       9000-TITULO-MAPA-EXIT.
+           EXIT.
+
+      *----------------------------------------------------------------
       *    Envia un mensaje al terminal del usuario (fin sesion)
       *----------------------------------------------------------------
-       9000-LLAMAR-PROGRAMA.
+       9000-XCTL-PROGRAMA.
            EXEC CICS
                 SET TERMINAL(EIBTRMID)
                 UCTRAN
@@ -354,7 +392,21 @@
                 RESP2    (WA-RESP2-CICS)
            END-EXEC
            .
-       9000-LLAMAR-PROGRAMA-EXIT.
+       9000-XCTL-PROGRAMA-EXIT.
+           EXIT.
+
+      *----------------------------------------------------------------
+      *    Llama a otro programa CICS por LINK con Commarea
+      *----------------------------------------------------------------
+       9000-LINK-PROGRAMA.
+           EXEC CICS
+                LINK
+                PROGRAM  (CA-LINK)
+                COMMAREA (CA-COMMAREA-HOL)
+                LENGTH   (LENGTH OF CA-COMMAREA-HOL)
+           END-EXEC
+           .
+       9000-LINK-PROGRAMA-EXIT.
            EXIT.
 
       *----------------------------------------------------------------
@@ -418,7 +470,7 @@
               MOVE CP-PGM-ERROR            TO CA-XCTL
               MOVE WA-TRANS                TO CA-TRANS-RETORNO
               MOVE WA-PROG                 TO CA-PROG-RETORNO
-              PERFORM 9000-LLAMAR-PROGRAMA
+              PERFORM 9000-XCTL-PROGRAMA
            ELSE
               MOVE WA-PARRAFO              TO CA-E-PARRAFO
               MOVE SQLCODE                 TO DB2-CODE
@@ -427,11 +479,11 @@
               MOVE SQLERRMC                TO CA-E-MENSAJE
               MOVE WA-PROG                 TO CA-E-PROG
               MOVE WA-TRANS                TO CA-E-TRANS
-              MOVE 'Select PK Clientes'    TO CA-E-ACCION
+              MOVE WA-ACCION               TO CA-E-ACCION
               MOVE CP-PGM-ERROR            TO CA-XCTL
               MOVE WA-TRANS                TO CA-TRANS-RETORNO
               MOVE WA-PROG                 TO CA-PROG-RETORNO
-              PERFORM 9000-LLAMAR-PROGRAMA
+              PERFORM 9000-XCTL-PROGRAMA
            END-IF
            .
        9000-ERROR-DB2-EXIT.

@@ -15,12 +15,22 @@
               05 CA-E-ACCION               PIC X(20).
               05 CA-E-CODIGO               PIC X(10).
               05 CA-E-MENSAJE              PIC X(50).
-           03 FILLER                       PIC X(1892).
+      *    Length: 114 bytes
+           03 CA-L-LKTITLE.
+              05 CA-L-RESULTADO            PIC X(02).
+              05 CA-L-TABLA                PIC X(08).
+              05 CA-L-CLAVE1               PIC X(08).
+              05 CA-L-CLAVE2               PIC X(08).
+              05 CA-L-CLAVE3               PIC X(08).
+              05 CA-L-VALOR                PIC X(80).
+           03 FILLER                       PIC X(1778).
 
        01  CP-PROGRAMAS-HOL.
            03 CP-PGM-PRUEBA                PIC X(08) VALUE 'PTST1'.
            03 CP-PGM-ERROR                 PIC X(08) VALUE 'PHOLE'.
            03 CP-PGM-TABLAS                PIC X(08) VALUE 'PHOLZ'.
+           03 CP-PGM-TABLA-TITULO          PIC X(08) VALUE 'LNKTL'.
+           03 CP-PGM-CALL-RTCENTI          PIC X(08) VALUE 'RTCENTI'.
 
        01  CT-TRANSACCIONES-HOL.
            03 CT-TRN-PRUEBA                PIC X(04) VALUE 'TST1'.

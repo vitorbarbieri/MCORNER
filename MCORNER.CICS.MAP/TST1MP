@@ -27,11 +27,10 @@ TRN      DFHMDF POS=(01,01),                                           X
                COLOR=NEUTRAL,                                          X
                INITIAL='TST1'
 *
-TITLE    DFHMDF POS=(01,20),                                           X
-               LENGTH=44,                                              X
+TITLE    DFHMDF POS=(01,06),                                           X
+               LENGTH=73,                                              X
                ATTRB=(PROT,BRT),                                       X
-               COLOR=NEUTRAL,                                          X
-               INITIAL='Transaccion de prueba para Cobol, CICS y DB2'
+               COLOR=NEUTRAL
 *
          DFHMDF POS=(02,01),                                           X
                LENGTH=78,                                              X
